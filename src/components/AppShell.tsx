@@ -61,7 +61,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen text-[#231f1a]">
-      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-6xl px-4 pb-28 pt-7 sm:px-6 lg:px-8">
         {/* Handmade Paper Header Card with subtle Washi-Tape accent */}
         <header className="paper-card relative rounded-2xl p-5 sm:p-8">
           {/* Decorative masking/washi tape on top edge */}

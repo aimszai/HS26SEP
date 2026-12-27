@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
+  ArrowDown,
   Check,
   Clock,
   Eraser,
@@ -71,6 +73,8 @@ export function VoteForm({
   const isPaintingRef = useRef(false);
   const paintActionRef = useRef<PenTool>("good");
   const lastPaintedIsoRef = useRef<string | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (editingVote) {
@@ -104,6 +108,7 @@ export function VoteForm({
   }, []);
 
   const applyPaintToDate = useCallback((iso: string, tool: PenTool) => {
+    setSuccessMsg(null);
     setAvailability((prev) => {
       if (tool === "erase") {
         if (!(iso in prev)) return prev;
@@ -183,10 +188,29 @@ export function VoteForm({
       if (val === "good") good++;
       if (val === "maybe") maybe++;
     }
-    return { good, maybe };
+    return { good, maybe, total: good + maybe };
   }, [availability]);
 
+  const hasUnsavedChanges = useMemo(() => {
+    if (!editingVote) {
+      return counts.total > 0;
+    }
+    if (
+      name.trim() !== editingVote.name ||
+      comment.trim() !== (editingVote.comment ?? "")
+    ) {
+      return true;
+    }
+    const origKeys = Object.keys(editingVote.availability);
+    const currKeys = Object.keys(availability);
+    if (origKeys.length !== currKeys.length) return true;
+    return currKeys.some(
+      (k) => availability[k] !== editingVote.availability[k]
+    );
+  }, [availability, comment, counts.total, editingVote, name]);
+
   const applyQuickSelect = (predicate: (iso: string) => boolean) => {
+    setSuccessMsg(null);
     const toolToApply: VoteLevel = activePen === "maybe" ? "maybe" : "good";
     setAvailability((prev) => {
       const next = { ...prev };
@@ -203,6 +227,23 @@ export function VoteForm({
     setAvailability({});
   };
 
+  const focusNameField = () => {
+    nameInputRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+    setTimeout(() => nameInputRef.current?.focus(), 250);
+  };
+
+  const triggerSubmitFromBar = () => {
+    if (!name.trim()) {
+      setError("Bitte gib zuerst oben deinen Namen ein, dann kannst du absenden.");
+      focusNameField();
+      return;
+    }
+    formRef.current?.requestSubmit();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -210,6 +251,7 @@ export function VoteForm({
 
     if (!name.trim()) {
       setError("Bitte gib deinen Namen ein.");
+      focusNameField();
       return;
     }
 
@@ -288,7 +330,7 @@ export function VoteForm({
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+      <form ref={formRef} onSubmit={handleSubmit} className="mt-6 space-y-6">
         {/* Name + Optional Comment */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -299,6 +341,7 @@ export function VoteForm({
               Dein Name *
             </label>
             <input
+              ref={nameInputRef}
               id="participant-name"
               type="text"
               required
@@ -665,6 +708,51 @@ export function VoteForm({
           </div>
         </div>
 
+        {/* Unsaved Changes Reminder Banner (Post-it style) */}
+        {hasUnsavedChanges && !successMsg && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col gap-3 rounded-2xl border-2 border-amber-500 bg-amber-100/95 px-4 py-4 text-amber-950 shadow-[3px_3px_0_#d97706] sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-amber-700" />
+              <div>
+                <p className="font-hand text-2xl font-bold leading-tight text-[#1f1a15]">
+                  Noch nicht gespeichert!
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-amber-950 sm:text-base">
+                  Klicke unten auf{" "}
+                  <strong className="underline decoration-amber-600 decoration-2 underline-offset-2">
+                    «{editingVote ? "Änderungen speichern" : "Termine absenden"}»
+                  </strong>
+                  , damit deine Auswahl eingetragen wird.
+                  {!name.trim() && (
+                    <span className="ml-1 font-bold text-rose-800">
+                      (Name oben noch ausfüllen!)
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {!name.trim() ? (
+              <button
+                type="button"
+                onClick={focusNameField}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-[#231f1a] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#231f1a] transition hover:bg-amber-50"
+              >
+                Namen eintragen
+              </button>
+            ) : (
+              <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl bg-amber-200/90 px-3 py-1.5 text-xs font-bold text-amber-950 sm:self-auto sm:text-sm">
+                <ArrowDown className="h-4 w-4 animate-bounce" />
+                Unten absenden
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Feedback banners */}
         {error && (
           <div className="rounded-xl border-2 border-rose-300 bg-rose-50 px-4 py-3.5 text-sm font-bold text-rose-800">
@@ -693,7 +781,11 @@ export function VoteForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex min-h-[56px] items-center justify-center gap-2.5 rounded-xl border-2 border-[#1f1a15] bg-[#231f1a] px-7 py-3.5 text-base font-bold text-[#fffdf8] shadow-[3px_4px_0_#b45309] transition hover:-translate-y-0.5 hover:bg-[#332c24] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
+            className={`inline-flex min-h-[58px] items-center justify-center gap-2.5 rounded-xl border-2 px-7 py-3.5 text-base font-bold transition hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 ${
+              hasUnsavedChanges
+                ? "border-[#064e3b] bg-emerald-600 text-white shadow-[3px_4px_0_#064e3b] hover:bg-emerald-700"
+                : "border-[#1f1a15] bg-[#231f1a] text-[#fffdf8] shadow-[3px_4px_0_#b45309] hover:bg-[#332c24]"
+            }`}
           >
             {isSubmitting ? (
               <>
@@ -709,6 +801,45 @@ export function VoteForm({
           </button>
         </div>
       </form>
+
+      {/* Sticky Bottom Reminder Bar while user has unsaved calendar selections */}
+      {hasUnsavedChanges && !successMsg && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#231f1a] bg-[#fffdf8]/95 px-4 py-3 shadow-[0_-8px_24px_-8px_rgba(35,31,26,0.22)] backdrop-blur-md">
+          <div className="mx-auto flex max-w-5xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-[#231f1a] sm:text-base">
+              <span className="flex h-3 w-3 shrink-0 rounded-full bg-amber-500 animate-pulse" />
+              <span>
+                <span className="tabular-nums">{counts.total}</span>{" "}
+                {counts.total === 1 ? "Tag" : "Tage"} markiert – noch nicht
+                gespeichert! Bitte auf{" "}
+                <strong className="text-emerald-800">
+                  «{editingVote ? "Änderungen speichern" : "Termine absenden"}»
+                </strong>{" "}
+                klicken.
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={triggerSubmitFromBar}
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-[#064e3b] bg-emerald-600 px-5 py-2.5 text-base font-bold text-white shadow-[2px_3px_0_#064e3b] transition hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Wird gespeichert...
+                </>
+              ) : (
+                <>
+                  <Save className="h-5 w-5" />
+                  {editingVote ? "Änderungen speichern" : "Termine absenden"}
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
