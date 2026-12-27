@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
-  ArrowDown,
+  ArrowUp,
   Check,
   Clock,
   Eraser,
@@ -708,51 +708,6 @@ export function VoteForm({
           </div>
         </div>
 
-        {/* Unsaved Changes Reminder Banner (Post-it style) */}
-        {hasUnsavedChanges && !successMsg && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex flex-col gap-3 rounded-2xl border-2 border-amber-500 bg-amber-100/95 px-4 py-4 text-amber-950 shadow-[3px_3px_0_#d97706] sm:flex-row sm:items-center sm:justify-between sm:px-5"
-          >
-            <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-amber-700" />
-              <div>
-                <p className="font-hand text-2xl font-bold leading-tight text-[#1f1a15]">
-                  Noch nicht gespeichert!
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-amber-950 sm:text-base">
-                  Klicke unten auf{" "}
-                  <strong className="underline decoration-amber-600 decoration-2 underline-offset-2">
-                    «{editingVote ? "Änderungen speichern" : "Termine absenden"}»
-                  </strong>
-                  , damit deine Auswahl eingetragen wird.
-                  {!name.trim() && (
-                    <span className="ml-1 font-bold text-rose-800">
-                      (Name oben noch ausfüllen!)
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            {!name.trim() ? (
-              <button
-                type="button"
-                onClick={focusNameField}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-[#231f1a] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#231f1a] transition hover:bg-amber-50"
-              >
-                Namen eintragen
-              </button>
-            ) : (
-              <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl bg-amber-200/90 px-3 py-1.5 text-xs font-bold text-amber-950 sm:self-auto sm:text-sm">
-                <ArrowDown className="h-4 w-4 animate-bounce" />
-                Unten absenden
-              </span>
-            )}
-          </div>
-        )}
-
         {/* Feedback banners */}
         {error && (
           <div className="rounded-xl border-2 border-rose-300 bg-rose-50 px-4 py-3.5 text-sm font-bold text-rose-800">
@@ -802,41 +757,92 @@ export function VoteForm({
         </div>
       </form>
 
-      {/* Sticky Bottom Reminder Bar while user has unsaved calendar selections */}
+      {/* Floating Post-it Reminder that follows scroll (name prompt -> instant submit) */}
       {hasUnsavedChanges && !successMsg && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#231f1a] bg-[#fffdf8]/95 px-4 py-3 shadow-[0_-8px_24px_-8px_rgba(35,31,26,0.22)] backdrop-blur-md">
-          <div className="mx-auto flex max-w-5xl flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5 text-sm font-bold text-[#231f1a] sm:text-base">
-              <span className="flex h-3 w-3 shrink-0 rounded-full bg-amber-500 animate-pulse" />
-              <span>
-                <span className="tabular-nums">{counts.total}</span>{" "}
-                {counts.total === 1 ? "Tag" : "Tage"} markiert – noch nicht
-                gespeichert! Bitte auf{" "}
-                <strong className="text-emerald-800">
-                  «{editingVote ? "Änderungen speichern" : "Termine absenden"}»
-                </strong>{" "}
-                klicken.
-              </span>
+        <div className="pointer-events-none fixed inset-x-0 bottom-3 z-50 px-3 sm:bottom-5 sm:px-6">
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-auto relative mx-auto flex max-w-4xl flex-col gap-3 rounded-2xl border-2 border-[#b45309] bg-[#fef3c7] px-4 py-3.5 text-amber-950 shadow-[4px_5px_0_#b45309,0_16px_32px_-8px_rgba(35,31,26,0.28)] sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4"
+          >
+            {/* Tiny masking tape strip on the Post-it */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2.5 left-10 h-5 w-16 -rotate-2 rounded-xs border border-amber-400/50 bg-white/70 shadow-2xs"
+            />
+
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 h-6 w-6 shrink-0 text-amber-700" />
+              <div>
+                <p className="font-hand text-2xl font-bold leading-tight text-[#1f1a15]">
+                  {!name.trim()
+                    ? "Noch nicht gespeichert – Name fehlt noch!"
+                    : "Fast fertig – jetzt absenden!"}
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-amber-950 sm:text-base">
+                  {!name.trim() ? (
+                    <>
+                      <span className="tabular-nums">{counts.total}</span>{" "}
+                      {counts.total === 1 ? "Tag" : "Tage"} markiert. Trage oben
+                      deinen <strong>Namen</strong> ein und klicke danach auf{" "}
+                      <strong className="underline decoration-amber-600 decoration-2 underline-offset-2">
+                        «
+                        {editingVote
+                          ? "Änderungen speichern"
+                          : "Termine absenden"}
+                        »
+                      </strong>
+                      .
+                    </>
+                  ) : (
+                    <>
+                      Super, <strong>{name.trim()}</strong>! Klicke jetzt auf{" "}
+                      <strong className="text-emerald-900 underline decoration-emerald-600 decoration-2 underline-offset-2">
+                        «
+                        {editingVote
+                          ? "Änderungen speichern"
+                          : "Termine absenden"}
+                        »
+                      </strong>
+                      , damit deine{" "}
+                      <span className="tabular-nums">{counts.total}</span>{" "}
+                      {counts.total === 1 ? "Markierung" : "Markierungen"}{" "}
+                      gespeichert {counts.total === 1 ? "wird" : "werden"}.
+                    </>
+                  )}
+                </p>
+              </div>
             </div>
 
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={triggerSubmitFromBar}
-              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-[#064e3b] bg-emerald-600 px-5 py-2.5 text-base font-bold text-white shadow-[2px_3px_0_#064e3b] transition hover:bg-emerald-700 disabled:opacity-60"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Wird gespeichert...
-                </>
-              ) : (
-                <>
-                  <Save className="h-5 w-5" />
-                  {editingVote ? "Änderungen speichern" : "Termine absenden"}
-                </>
-              )}
-            </button>
+            {!name.trim() ? (
+              <button
+                type="button"
+                onClick={focusNameField}
+                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-[#231f1a] bg-[#fffdf8] px-5 py-2.5 text-base font-bold text-[#231f1a] shadow-[2px_3px_0_#231f1a] transition hover:-translate-y-0.5 hover:bg-white active:translate-y-0"
+              >
+                <ArrowUp className="h-5 w-5" />
+                Namen eintragen
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={triggerSubmitFromBar}
+                className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-[#064e3b] bg-emerald-600 px-5 py-2.5 text-base font-bold text-white shadow-[2px_3px_0_#064e3b] transition hover:-translate-y-0.5 hover:bg-emerald-700 active:translate-y-0 disabled:opacity-60"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Wird gespeichert...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-5 w-5" />
+                    {editingVote ? "Änderungen speichern" : "Termine absenden"}
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       )}
