@@ -395,9 +395,9 @@ export function VoteForm({
           </div>
         )}
 
-        {/* Desk Pen / Marker Tray */}
-        <div className="space-y-3.5 rounded-2xl border-2 border-dashed border-[#d2c5ae] bg-[#f7f1e5]/90 p-4 sm:p-5">
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        {/* Desk Pen / Marker Tray (Full pen buttons on desktop, Quick-Fill on all screens) */}
+        <div className="space-y-3.5 rounded-2xl border-2 border-dashed border-[#d2c5ae] bg-[#f7f1e5]/90 p-3.5 sm:p-5">
+          <div className="hidden flex-col gap-1 sm:flex sm:flex-row sm:items-center sm:justify-between">
             <span className="font-hand text-2xl font-bold text-[#231f1a]">
               1. Stift in die Hand nehmen
             </span>
@@ -407,7 +407,7 @@ export function VoteForm({
           </div>
 
           <div
-            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            className="hidden gap-3 sm:grid sm:grid-cols-3"
             role="radiogroup"
             aria-label="Stift auswählen"
           >
@@ -482,7 +482,7 @@ export function VoteForm({
           </div>
 
           {/* Quick-Fill Helpers */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-[#d2c5ae] pt-3.5">
+          <div className="flex flex-wrap items-center gap-2 sm:border-t sm:border-dashed sm:border-[#d2c5ae] sm:pt-3.5">
             <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold text-stone-600 sm:text-sm">
               <Sparkles className="h-4 w-4 text-amber-600" />
               Schnell anstreichen:
@@ -530,10 +530,9 @@ export function VoteForm({
         {/* Spiral-Bound Handmade Paper Calendar (KW 6–8 · Februar 2027) */}
         <div className="pt-3">
           <div
-            className={`paper-calendar-stack relative rounded-2xl select-none touch-none ${calendarCursorClass} ${
+            className={`paper-calendar-stack relative rounded-2xl select-none ${
               isPainting ? "ring-3 ring-amber-400/50" : ""
             }`}
-            onPointerMove={handleCalendarPointerMove}
             role="grid"
             aria-label="Handgemachter Kalender Februar 2027 KW 6 bis 8"
           >
@@ -553,22 +552,124 @@ export function VoteForm({
             </div>
 
             {/* Calendar Paper Header */}
-            <div className="flex flex-wrap items-end justify-between gap-2 rounded-t-[14px] border-b-2 border-[#cfc2ac] bg-[#f8f1e3] px-4 pb-3.5 pt-7 sm:px-6">
-              <div>
-                <div className="font-hand text-3xl font-bold leading-none text-[#1f1a15] sm:text-4xl">
-                  Februar 2027
+            <div className="rounded-t-[14px] border-b-2 border-[#cfc2ac] bg-[#f8f1e3] px-3.5 pb-3 pt-7 sm:px-6 sm:pb-3.5">
+              {/* Desktop Header */}
+              <div className="hidden items-end justify-between gap-2 sm:flex">
+                <div>
+                  <div className="font-hand text-4xl font-bold leading-none text-[#1f1a15]">
+                    Februar 2027
+                  </div>
+                  <p className="mt-1 text-sm font-semibold text-stone-500">
+                    Nach den Prüfungen · einfach anstreichen
+                  </p>
                 </div>
-                <p className="mt-1 text-xs font-semibold text-stone-500 sm:text-sm">
-                  Nach den Prüfungen · einfach anstreichen
-                </p>
+                <span className="rounded-xl border-2 border-[#2c2620] bg-[#fffdf8] px-3 py-1 font-hand text-xl font-bold text-[#231f1a] shadow-[2px_2px_0_#2c2620]">
+                  KW 6 – KW 8
+                </span>
               </div>
-              <span className="rounded-xl border-2 border-[#2c2620] bg-[#fffdf8] px-3 py-1 font-hand text-xl font-bold text-[#231f1a] shadow-[2px_2px_0_#2c2620]">
-                KW 6 – KW 8
-              </span>
+
+              {/* Mobile Header: Month/KW on the left, Pen Selector in top-right area */}
+              <div className="space-y-2.5 sm:hidden">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="shrink-0">
+                    <div className="font-hand text-[28px] font-bold leading-none text-[#1f1a15]">
+                      Februar 2027
+                    </div>
+                    <span className="mt-2 inline-block rounded-lg border-2 border-[#2c2620] bg-[#fffdf8] px-2.5 py-0.5 font-hand text-lg font-bold leading-tight text-[#231f1a] shadow-[2px_2px_0_#2c2620]">
+                      KW 6 – KW 8
+                    </span>
+                  </div>
+
+                  {/* Mobile Pen Selector directly inside the top-right calendar header */}
+                  <div
+                    className="flex flex-1 flex-col items-end"
+                    role="radiogroup"
+                    aria-label="Stift auswählen (Mobil)"
+                  >
+                    <span className="mb-1 text-[11px] font-bold uppercase tracking-wide text-stone-500">
+                      Stift wählen
+                    </span>
+                    <div className="grid w-full max-w-[196px] grid-cols-3 gap-1.5">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={activePen === "good"}
+                        aria-label={VOTE_LABELS.good.full}
+                        onClick={() => setActivePen("good")}
+                        className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1.5 text-[11px] font-bold leading-tight transition ${
+                          activePen === "good"
+                            ? "border-[#064e3b] bg-emerald-500 text-white shadow-[2px_2px_0_#064e3b]"
+                            : "border-emerald-300 bg-[#fffdf8] text-emerald-950"
+                        }`}
+                      >
+                        <Highlighter className="h-4 w-4 shrink-0" />
+                        <span>Gut</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={activePen === "maybe"}
+                        aria-label={VOTE_LABELS.maybe.full}
+                        onClick={() => setActivePen("maybe")}
+                        className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1.5 text-[11px] font-bold leading-tight transition ${
+                          activePen === "maybe"
+                            ? "border-[#78350f] bg-amber-300 text-amber-950 shadow-[2px_2px_0_#78350f]"
+                            : "border-amber-300 bg-[#fffdf8] text-amber-950"
+                        }`}
+                      >
+                        <Highlighter className="h-4 w-4 shrink-0" />
+                        <span>Notfalls</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={activePen === "erase"}
+                        aria-label="Radiergummi"
+                        onClick={() => setActivePen("erase")}
+                        className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1.5 text-[11px] font-bold leading-tight transition ${
+                          activePen === "erase"
+                            ? "border-[#2c2620] bg-[#2c2620] text-[#fffdf8] shadow-[2px_2px_0_#78716c]"
+                            : "border-stone-300 bg-[#fffdf8] text-stone-800"
+                        }`}
+                      >
+                        <Eraser className="h-4 w-4 shrink-0" />
+                        <span>Radier.</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Active Pen Full-Label Indicator on Mobile */}
+                <div
+                  className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs font-bold ${
+                    activePen === "good"
+                      ? "border-emerald-300 bg-emerald-100/80 text-emerald-950"
+                      : activePen === "maybe"
+                      ? "border-amber-300 bg-amber-100/90 text-amber-950"
+                      : "border-stone-300 bg-stone-200/70 text-stone-800"
+                  }`}
+                >
+                  <span>
+                    Aktiver Stift:{" "}
+                    {activePen === "good"
+                      ? VOTE_LABELS.good.full
+                      : activePen === "maybe"
+                      ? VOTE_LABELS.maybe.full
+                      : "Radiergummi (Markierung entfernen)"}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {/* Weekday Header Row */}
-            <div className="grid grid-cols-7 border-b-2 border-[#cfc2ac] bg-[#f2e9d8]">
+            {/* Paintable Calendar Grid Area */}
+            <div
+              className={`overflow-hidden rounded-b-[14px] touch-none ${calendarCursorClass}`}
+              onPointerMove={handleCalendarPointerMove}
+            >
+              {/* Weekday Header Row */}
+              <div className="grid grid-cols-7 border-b-2 border-[#cfc2ac] bg-[#f2e9d8]">
               {WEEKDAY_HEADERS.map((wd) => (
                 <div
                   key={wd.short}
@@ -704,6 +805,7 @@ export function VoteForm({
                   </div>
                 );
               })}
+            </div>
             </div>
           </div>
         </div>
