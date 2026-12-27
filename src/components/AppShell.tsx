@@ -47,10 +47,10 @@ export function AppShell({
 
   const dbBadgeStyles =
     dbHealth.status === "connected"
-      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+      ? "border-emerald-300 bg-emerald-50/90 text-emerald-900"
       : dbHealth.status === "local"
-      ? "border-amber-200 bg-amber-50 text-amber-800"
-      : "border-rose-200 bg-rose-50 text-rose-800";
+      ? "border-amber-300 bg-amber-50/90 text-amber-900"
+      : "border-rose-300 bg-rose-50/90 text-rose-900";
 
   const dbDotStyles =
     dbHealth.status === "connected"
@@ -60,28 +60,32 @@ export function AppShell({
       : "bg-rose-500";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Atmospheric subtle top gradient */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 h-80 bg-gradient-to-b from-indigo-100/60 via-emerald-50/30 to-transparent"
-      />
+    <div className="min-h-screen text-[#231f1a]">
+      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-7 sm:px-6 lg:px-8">
+        {/* Handmade Paper Header Card with subtle Washi-Tape accent */}
+        <header className="paper-card relative rounded-2xl p-5 sm:p-8">
+          {/* Decorative masking/washi tape on top edge */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-3 left-8 h-6 w-24 -rotate-2 rounded-xs border border-amber-300/60 bg-amber-200/70 shadow-2xs backdrop-blur-xs"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-3 right-10 hidden h-6 w-20 rotate-2 rounded-xs border border-emerald-300/60 bg-emerald-200/60 shadow-2xs sm:block"
+          />
 
-      <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
-        {/* Hero / Event Header */}
-        <header className="rounded-3xl border border-slate-200/80 bg-white/95 p-5 shadow-sm backdrop-blur-md sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-3.5 py-1 text-xs font-semibold text-indigo-700 sm:text-sm">
-                  <PartyPopper className="h-4 w-4" />
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-[#f6efe2] px-3.5 py-1 text-xs font-bold text-stone-800 sm:text-sm">
+                  <PartyPopper className="h-4 w-4 text-amber-700" />
                   {EVENT_CONFIG.badge}
                 </span>
 
                 {/* Compact Database Connection Status Indicator */}
                 <span
                   title={dbHealth.detail ?? dbHealth.label}
-                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${dbBadgeStyles}`}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold ${dbBadgeStyles}`}
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${dbDotStyles}`}
@@ -92,21 +96,37 @@ export function AppShell({
                 </span>
               </div>
 
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-                {EVENT_CONFIG.title}
-              </h1>
+              <div className="inline-block">
+                <h1 className="font-hand text-4xl font-bold tracking-wide text-[#1f1a15] sm:text-5xl">
+                  {EVENT_CONFIG.title}
+                </h1>
+                {/* Hand-drawn ink underline */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 260 12"
+                  className="-mt-1 h-3 w-full max-w-[260px] text-amber-500/80"
+                  fill="none"
+                >
+                  <path
+                    d="M3 8.5C68 3 160 2.5 257 7.5"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
 
-              <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+              <p className="max-w-2xl text-sm leading-relaxed text-stone-700 sm:text-base">
                 {EVENT_CONFIG.subtitle}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1 text-sm font-medium text-slate-700">
-                <span className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3.5 py-2">
-                  <CalendarDays className="h-4 w-4 text-indigo-600" />
+              <div className="flex flex-wrap items-center gap-2.5 pt-1 text-sm font-semibold text-stone-800">
+                <span className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-[#f7f2e8] px-3.5 py-2">
+                  <CalendarDays className="h-4 w-4 text-amber-700" />
                   {EVENT_CONFIG.confirmedDate ?? EVENT_CONFIG.semesterLabel}
                 </span>
-                <span className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3.5 py-2 tabular-nums">
-                  <Users className="h-4 w-4 text-emerald-600" />
+                <span className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-[#f7f2e8] px-3.5 py-2 tabular-nums">
+                  <Users className="h-4 w-4 text-emerald-700" />
                   {participantCount}{" "}
                   {participantCount === 1 ? "Stimme" : "Stimmen"}
                 </span>
@@ -116,10 +136,10 @@ export function AppShell({
             <button
               type="button"
               onClick={handleCopyLink}
-              className={`inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2.5 rounded-xl border-2 px-5 py-3 text-base font-bold transition ${
+              className={`inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2.5 rounded-xl border-2 px-5 py-3 text-base font-bold transition ${
                 copied
-                  ? "border-emerald-400 bg-emerald-50 text-emerald-800"
-                  : "border-slate-300 bg-white text-slate-800 shadow-xs hover:border-indigo-400 hover:bg-indigo-50/50 hover:text-indigo-900"
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-[2px_3px_0_#059669]"
+                  : "border-[#2c2620] bg-[#fffdf8] text-[#231f1a] shadow-[3px_3px_0_#2c2620] hover:-translate-y-0.5 hover:bg-[#f7efe0] active:translate-y-0"
               }`}
             >
               {copied ? (
@@ -137,14 +157,14 @@ export function AppShell({
           </div>
 
           {dbHealth.status === "error" && (
-            <div className="mt-5 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+            <div className="mt-5 flex items-start gap-3 rounded-xl border-2 border-rose-300 bg-rose-50 p-4 text-sm text-rose-900">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
               <div>
                 <p className="font-bold">
                   Verbindung zur Upstash-Datenbank fehlgeschlagen
                 </p>
                 {dbHealth.detail && (
-                  <p className="mt-0.5 text-xs text-rose-700">
+                  <p className="mt-0.5 text-xs text-rose-800">
                     {dbHealth.detail}
                   </p>
                 )}
@@ -156,7 +176,7 @@ export function AppShell({
           {activeModules.length > 1 && (
             <nav
               aria-label="Organisations-Module"
-              className="mt-6 flex gap-2.5 overflow-x-auto border-t border-slate-100 pt-4 pb-1"
+              className="mt-6 flex gap-2.5 overflow-x-auto border-t border-dashed border-stone-300 pt-4 pb-1"
             >
               {activeModules.map((mod) => {
                 const isSelected = mod.id === activeModuleId;
@@ -165,10 +185,10 @@ export function AppShell({
                     key={mod.id}
                     type="button"
                     onClick={() => setActiveModuleId(mod.id)}
-                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-bold transition ${
                       isSelected
-                        ? "bg-slate-900 text-white shadow-xs"
-                        : "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                        ? "border-[#2c2620] bg-[#2c2620] text-[#fffdf8]"
+                        : "border-stone-300 bg-[#fffdf8] text-stone-800 hover:border-[#2c2620]"
                     }`}
                   >
                     <ModuleIcon name={mod.icon} className="h-4 w-4 shrink-0" />
@@ -181,7 +201,7 @@ export function AppShell({
         </header>
 
         {/* Active Module Viewport */}
-        <main className="mt-6">
+        <main className="mt-7">
           <TerminModule
             initialVotes={initialVotes}
             onVotesChange={(next) => setParticipantCount(next.length)}
@@ -190,8 +210,8 @@ export function AppShell({
         </main>
 
         {/* Footer */}
-        <footer className="mt-12 border-t border-slate-200/70 pt-6 text-center text-xs text-slate-400">
-          HS26 After-Exam Party · Terminfindung KW 6–8
+        <footer className="mt-12 border-t border-dashed border-stone-300 pt-6 text-center font-hand text-lg text-stone-500">
+          HS26 After-Exam Party · Handgemachter Terminkalender (KW 6–8)
         </footer>
       </div>
     </div>

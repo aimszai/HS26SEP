@@ -23,17 +23,17 @@ export function TopDatesCard({
   const topDates = ranked.slice(0, 5);
 
   return (
-    <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+    <section className="paper-card rounded-2xl p-5 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-200/60">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-amber-300 bg-amber-100/80 text-amber-800">
             <Award className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="font-hand text-3xl font-bold leading-none text-[#1f1a15]">
               Aktuelle Favoriten
             </h2>
-            <p className="text-sm text-slate-500">
+            <p className="mt-1 text-sm text-stone-600">
               {participantCount === 0
                 ? "Noch keine Stimmen – mach den Anfang!"
                 : `Auswertung aus ${participantCount} ${
@@ -45,17 +45,17 @@ export function TopDatesCard({
 
         {topDates.length > 0 && (
           <div
-            className="inline-flex self-start rounded-xl bg-slate-100 p-1.5 text-sm font-semibold sm:self-auto"
+            className="inline-flex self-start rounded-xl border border-[#d6cab6] bg-[#f4ede0] p-1.5 text-sm font-bold sm:self-auto"
             role="group"
             aria-label="Sortierung der Favoriten"
           >
             <button
               type="button"
               onClick={() => setMode("score")}
-              className={`min-h-[40px] rounded-lg px-4 py-2 transition ${
+              className={`min-h-[42px] rounded-lg px-4 py-2 transition ${
                 mode === "score"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#231f1a] text-[#fffdf8] shadow-xs"
+                  : "text-stone-700 hover:text-[#231f1a]"
               }`}
               title="Gewichtet: Passt mir gut = 2 Punkte, Wenn es nicht anders geht = 1 Punkt"
             >
@@ -64,10 +64,10 @@ export function TopDatesCard({
             <button
               type="button"
               onClick={() => setMode("total")}
-              className={`min-h-[40px] rounded-lg px-4 py-2 transition ${
+              className={`min-h-[42px] rounded-lg px-4 py-2 transition ${
                 mode === "total"
-                  ? "bg-white text-slate-900 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "bg-[#231f1a] text-[#fffdf8] shadow-xs"
+                  : "text-stone-700 hover:text-[#231f1a]"
               }`}
               title="Sortiert nach maximaler Anzahl verfügbarer Personen"
             >
@@ -78,12 +78,12 @@ export function TopDatesCard({
       </div>
 
       {topDates.length === 0 ? (
-        <div className="mt-5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-7 text-center">
-          <p className="text-sm font-semibold text-slate-700 sm:text-base">
+        <div className="mt-5 rounded-xl border-2 border-dashed border-[#d6cab6] bg-[#faf5eb] px-4 py-7 text-center">
+          <p className="text-sm font-bold text-stone-700 sm:text-base">
             Sobald die ersten Stimmen eingehen, erscheinen hier automatisch die
             besten Termine.
           </p>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-stone-500">
             «Passt mir gut» zählt stärker als «Wenn es nicht anders geht».
           </p>
         </div>
@@ -107,10 +107,10 @@ export function TopDatesCard({
             return (
               <div
                 key={item.iso}
-                className={`rounded-xl border transition ${
+                className={`rounded-xl border-2 transition ${
                   isFirst
-                    ? "border-emerald-300 bg-emerald-50/45"
-                    : "border-slate-200/80 bg-slate-50/40 hover:border-slate-300"
+                    ? "border-emerald-500/70 bg-emerald-50/70"
+                    : "border-[#dfd5c3] bg-[#faf6ee]/80 hover:border-[#bfb199]"
                 }`}
               >
                 <button
@@ -120,10 +120,10 @@ export function TopDatesCard({
                 >
                   <div className="flex items-center gap-3.5">
                     <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold tabular-nums ${
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-hand text-xl font-bold tabular-nums ${
                         isFirst
                           ? "bg-emerald-600 text-white shadow-xs"
-                          : "bg-slate-200/80 text-slate-700"
+                          : "border border-[#d2c5ae] bg-[#fffdf8] text-stone-800"
                       }`}
                     >
                       #{idx + 1}
@@ -131,27 +131,27 @@ export function TopDatesCard({
 
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-base font-bold text-slate-900">
+                        <span className="text-base font-bold text-[#1f1a15]">
                           {meta.weekdayLong}, {meta.dayMonthLabel}
                         </span>
-                        <span className="rounded-md bg-white/90 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200/80">
+                        <span className="rounded-md border border-[#d6cab6] bg-[#fffdf8] px-2 py-0.5 text-xs font-bold text-stone-600">
                           KW {meta.week}
                         </span>
                         {isFirst && (
-                          <span className="rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                          <span className="rounded-full bg-emerald-600/15 px-2.5 py-0.5 text-xs font-bold text-emerald-900">
                             Favorit
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-3.5 text-sm text-slate-600">
-                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                      <div className="mt-1 flex flex-wrap items-center gap-3.5 text-sm text-stone-700">
+                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-800">
                           <Check className="h-4 w-4" />
                           <span className="tabular-nums">{item.goodCount}</span>{" "}
                           passt gut
                         </span>
                         {item.maybeCount > 0 && (
-                          <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                          <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
                             <Clock className="h-4 w-4" />
                             <span className="tabular-nums">
                               {item.maybeCount}
@@ -165,7 +165,7 @@ export function TopDatesCard({
 
                   <div className="flex items-center gap-3 sm:min-w-[220px] sm:justify-end">
                     <div className="flex-1 sm:w-36 sm:flex-none">
-                      <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200/80">
+                      <div className="h-3.5 w-full overflow-hidden rounded-full border border-[#d6cab6] bg-[#efe7d8]">
                         <div className="flex h-full w-full">
                           <div
                             className="bg-emerald-500 transition-all duration-300"
@@ -179,37 +179,37 @@ export function TopDatesCard({
                       </div>
                     </div>
 
-                    <div className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 tabular-nums">
-                      <Users className="h-4 w-4 text-slate-400" />
+                    <div className="inline-flex items-center gap-1.5 text-sm font-bold text-stone-800 tabular-nums">
+                      <Users className="h-4 w-4 text-stone-500" />
                       {item.totalAvailable}/{participantCount}
                     </div>
 
                     {isExpanded ? (
-                      <ChevronUp className="h-5 w-5 text-slate-400" />
+                      <ChevronUp className="h-5 w-5 text-stone-500" />
                     ) : (
-                      <ChevronDown className="h-5 w-5 text-slate-400" />
+                      <ChevronDown className="h-5 w-5 text-stone-500" />
                     )}
                   </div>
                 </button>
 
                 {isExpanded && (
-                  <div className="border-t border-slate-200/70 px-4 py-3.5 text-sm">
+                  <div className="border-t border-dashed border-[#d6cab6] px-4 py-3.5 text-sm">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <span className="font-bold text-emerald-700">
+                        <span className="font-bold text-emerald-800">
                           Passt mir gut ({item.goodCount}):
                         </span>
-                        <p className="mt-1 text-slate-700">
+                        <p className="mt-1 text-stone-700">
                           {item.goodNames.length > 0
                             ? item.goodNames.join(", ")
                             : "—"}
                         </p>
                       </div>
                       <div>
-                        <span className="font-bold text-amber-700">
+                        <span className="font-bold text-amber-800">
                           Wenn es nicht anders geht ({item.maybeCount}):
                         </span>
-                        <p className="mt-1 text-slate-700">
+                        <p className="mt-1 text-stone-700">
                           {item.maybeNames.length > 0
                             ? item.maybeNames.join(", ")
                             : "—"}

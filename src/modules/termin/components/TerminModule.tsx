@@ -131,14 +131,14 @@ export function TerminModule({
       {/* Quick banner for returning voters + refresh action */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {myVote && editingVote?.id !== myVote.id ? (
-          <div className="inline-flex flex-wrap items-center gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/80 px-4 py-2.5 text-sm text-indigo-950">
+          <div className="inline-flex flex-wrap items-center gap-3 rounded-xl border-2 border-amber-300 bg-amber-50/90 px-4 py-2.5 text-sm text-amber-950">
             <span>
               Du hast bereits als <strong>{myVote.name}</strong> abgestimmt.
             </span>
             <button
               type="button"
               onClick={() => handleStartEdit(myVote)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-bold text-white transition hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#231f1a] bg-[#231f1a] px-3 py-1.5 text-sm font-bold text-[#fffdf8] transition hover:bg-stone-800"
             >
               <Pencil className="h-3.5 w-3.5" />
               Eintrag anpassen
@@ -152,7 +152,7 @@ export function TerminModule({
           type="button"
           onClick={handleRefresh}
           disabled={isRefreshing}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-[#cfc2ac] bg-[#fffdf8] px-4 py-2 text-sm font-bold text-[#231f1a] shadow-[2px_2px_0_#cfc2ac] transition hover:border-[#231f1a] hover:bg-[#f7efe0]"
         >
           <RefreshCw
             className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
@@ -161,7 +161,7 @@ export function TerminModule({
         </button>
       </div>
 
-      {/* 1. Voting Form (Calendar Highlighter) */}
+      {/* 1. Voting Form (Handmade Spiral Calendar) */}
       <VoteForm
         existingVotes={votes}
         editingVote={editingVote}

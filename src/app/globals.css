@@ -3,6 +3,7 @@
 @theme inline {
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system,
     sans-serif;
+  --font-hand: var(--font-caveat), cursive;
 }
 
 html {
@@ -10,8 +11,57 @@ html {
 }
 
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #f4efe6;
+  background-image: radial-gradient(
+      rgba(120, 104, 82, 0.16) 1px,
+      transparent 1px
+    ),
+    linear-gradient(180deg, #f8f4ec 0%, #f1eadf 100%);
+  background-size: 22px 22px, 100% 100%;
+  color: #231f1a;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Warm stacked paper elevation */
+.paper-card {
+  background-color: #fffdf8;
+  border: 1.5px solid #dfd5c3;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 6px 20px -10px rgba(72, 56, 36, 0.18),
+    0 2px 4px -2px rgba(72, 56, 36, 0.08);
+}
+
+.paper-calendar-stack {
+  background-color: #fffdf8;
+  border: 2px solid #cfc2ac;
+  box-shadow:
+    0 5px 0 -2px #f6efe2,
+    0 5px 0 0 #cfc2ac,
+    0 10px 0 -4px #efe6d5,
+    0 10px 0 -2px #cfc2ac,
+    0 18px 30px -12px rgba(68, 52, 32, 0.22);
+}
+
+/* Custom Pen / Highlighter / Eraser Cursors (32x32 SVG, hotspot at bottom-left tip: 3 29) */
+.cursor-pen-good,
+.cursor-pen-good * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(-2 2) rotate(45 16 16)'%3E%3Crect x='11' y='2' width='10' height='19' rx='2.5' fill='%2310b981' stroke='%23064e3b' stroke-width='1.8'/%3E%3Crect x='13' y='5' width='3' height='12' rx='1' fill='%23a7f3d0' opacity='0.8'/%3E%3Cpath d='M11 21 L21 21 L18.5 26.5 L13.5 26.5 Z' fill='%23ecfdf5' stroke='%23064e3b' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M13.5 26.5 L18.5 26.5 L17 31 L14.5 31 Z' fill='%23059669' stroke='%23064e3b' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E")
+      3 29,
+    crosshair !important;
+}
+
+.cursor-pen-maybe,
+.cursor-pen-maybe * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(-2 2) rotate(45 16 16)'%3E%3Crect x='11' y='2' width='10' height='19' rx='2.5' fill='%23fbbf24' stroke='%2378350f' stroke-width='1.8'/%3E%3Crect x='13' y='5' width='3' height='12' rx='1' fill='%23fef08a' opacity='0.85'/%3E%3Cpath d='M11 21 L21 21 L18.5 26.5 L13.5 26.5 Z' fill='%23fffbeb' stroke='%2378350f' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M13.5 26.5 L18.5 26.5 L17 31 L14.5 31 Z' fill='%23d97706' stroke='%2378350f' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E")
+      3 29,
+    crosshair !important;
+}
+
+.cursor-pen-erase,
+.cursor-pen-erase * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='translate(-2 2) rotate(42 16 16)'%3E%3Crect x='9.5' y='4' width='13' height='22' rx='3' fill='%23fda4af' stroke='%23334155' stroke-width='1.8'/%3E%3Crect x='9.5' y='4' width='13' height='11' rx='2.5' fill='%23fffdf8' stroke='%23334155' stroke-width='1.8'/%3E%3Cline x1='9.5' y1='15' x2='22.5' y2='15' stroke='%23334155' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E")
+      5 27,
+    cell !important;
 }
