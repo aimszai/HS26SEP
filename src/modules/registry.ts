@@ -14,7 +14,7 @@ export const PARTY_MODULES: PartyModuleDefinition[] = [
     title: "Terminfindung",
     shortTitle: "Termin",
     description:
-      "Gemeinsam den besten Tag in KW 6–7 (8.–21. Feb 2027) abstimmen.",
+      "Gemeinsam den besten Tag in KW 6–8 (8.–28. Feb 2027) abstimmen.",
     icon: "calendar",
     status: "active",
     phaseLabel: "Schritt 1 · Aktiv",

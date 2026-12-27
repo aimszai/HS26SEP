@@ -3,7 +3,12 @@ import { LocalFileStorageAdapter } from "./local";
 import { UpstashRedisAdapter } from "./redis";
 import type { StorageAdapter } from "./types";
 
-export type { StorageAdapter, StorageMode } from "./types";
+export type {
+  DatabaseConnectionState,
+  DatabaseHealth,
+  StorageAdapter,
+  StorageMode,
+} from "./types";
 
 let cachedAdapter: StorageAdapter | null = null;
 

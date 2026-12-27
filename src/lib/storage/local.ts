@@ -1,6 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
-import type { StorageAdapter } from "./types";
+import type { DatabaseHealth, StorageAdapter } from "./types";
 
 type StoreShape = Record<string, Record<string, unknown>>;
 
@@ -13,6 +13,15 @@ const DATA_FILE = path.join(DATA_DIR, "store.json");
  */
 export class LocalFileStorageAdapter implements StorageAdapter {
   readonly mode = "local-file" as const;
+
+  async ping(): Promise<DatabaseHealth> {
+    return {
+      status: "local",
+      mode: this.mode,
+      label: "Lokaler Speicher (kein Redis)",
+      detail: "Upstash Env-Vars nicht gesetzt – lokale Datei wird verwendet",
+    };
+  }
 
   private async readStore(): Promise<StoreShape> {
     try {

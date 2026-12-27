@@ -1,18 +1,19 @@
 # HS26 After-Exam Party – Organisations-Plattform
 
 Modulare Web-App zur Organisation der After-Exam Party nach den Prüfungen.
-Im ersten Schritt dient die Seite zur **Terminfindung in KW 6–7 (8.–21. Februar 2027)** mit den Optionen **«Passt mir gut»** und **«Wenn es nicht anders geht»**.
+Im ersten Schritt dient die Seite zur **Terminfindung in KW 6–8 (8.–28. Februar 2027)** mit den Optionen **«Passt mir gut»** und **«Wenn es nicht anders geht»**.
 
 ## Features (Schritt 1: Terminfindung)
 
-- **KW 6 & KW 7 (Mo 8. Feb – So 21. Feb 2027)** übersichtlich nach Kalenderwochen gruppiert
-- Zwei Abstimmungsstufen:
-  - **Passt mir gut** (Grün, 2 Punkte)
-  - **Wenn es nicht anders geht** (Gelb, 1 Punkt)
-  - Ungewählt = Geht nicht
+- **KW 6, KW 7 & KW 8 (Mo 8. Feb – So 28. Feb 2027)** als zusammenhängender Kalender
+- **Stift-im-Kalender-Auswahl** (Klicken oder Ziehen mit Maus/Finger):
+  - **Passt mir gut** (Grüner Stift, 2 Punkte)
+  - **Wenn es nicht anders geht** (Gelber Stift, 1 Punkt)
+  - **Radiergummi** / unmarkiert = Geht nicht
+- **Live-Datenbank-Statusanzeige** im Header (zeigt direkt an, ob Upstash Redis verbunden ist)
 - **Live-Favoriten-Ranking** (umschaltbar zwischen gewichteter Passung und maximaler Personenzahl, inkl. aufklappbarer Teilnehmerliste)
 - **Übersichts-Matrix** (Doodle-Ansicht mit allen Stimmen, Kommentaren, Bearbeiten- & Lösch-Funktion)
-- **Schnellauswahl** («Fr & Sa gut», «KW 6 gut», «KW 7 gut») und automatische Wiedererkennung des eigenen Eintrags
+- **Schnellauswahl** («Alle Fr & Sa», «Ganze KW 6/7/8») und automatische Wiedererkennung des eigenen Eintrags
 - **Upstash Redis** (atomare Hash-Speicherung pro Eintrag – keine Konflikte bei gleichzeitigen Abstimmungen)
 
 ## Modulare Architektur (für spätere Erweiterungen)

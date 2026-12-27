@@ -1,4 +1,4 @@
-import type { StorageMode } from "@/lib/storage";
+import type { DatabaseHealth } from "@/lib/storage";
 
 export type VoteLevel = "good" | "maybe";
 
@@ -32,7 +32,7 @@ export interface DateSummary {
 
 export interface TerminPollResponse {
   votes: ParticipantVote[];
-  storageMode: StorageMode;
+  dbHealth: DatabaseHealth;
 }
 
 export const VOTE_LABELS: Record<

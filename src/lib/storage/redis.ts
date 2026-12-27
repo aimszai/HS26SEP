@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis";
-import type { StorageAdapter } from "./types";
+import type { DatabaseHealth, StorageAdapter } from "./types";
 
 function parseValue<T>(raw: unknown): T | null {
   if (raw === null || raw === undefined) return null;
@@ -19,6 +19,33 @@ export class UpstashRedisAdapter implements StorageAdapter {
 
   constructor(url: string, token: string) {
     this.redis = new Redis({ url, token });
+  }
+
+  async ping(): Promise<DatabaseHealth> {
+    try {
+      const response = await this.redis.ping();
+      if (response) {
+        return {
+          status: "connected",
+          mode: this.mode,
+          label: "Datenbank verbunden",
+          detail: "Upstash Redis erreichbar",
+        };
+      }
+      return {
+        status: "error",
+        mode: this.mode,
+        label: "Datenbank-Fehler",
+        detail: "Unerwartete Antwort von Upstash Redis",
+      };
+    } catch (err) {
+      return {
+        status: "error",
+        mode: this.mode,
+        label: "Datenbank nicht erreichbar",
+        detail: err instanceof Error ? err.message : "Verbindung fehlgeschlagen",
+      };
+    }
   }
 
   async hgetall<T>(key: string): Promise<Record<string, T>> {

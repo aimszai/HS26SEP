@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
     const latest = await listVotes();
     return NextResponse.json(
-      { vote: saved, votes: latest.votes, storageMode: latest.storageMode },
+      { vote: saved, votes: latest.votes, dbHealth: latest.dbHealth },
       { status: 200 }
     );
   } catch (err) {
@@ -66,7 +66,7 @@ export async function DELETE(req: NextRequest) {
     await deleteVote(id);
     const latest = await listVotes();
     return NextResponse.json(
-      { votes: latest.votes, storageMode: latest.storageMode },
+      { votes: latest.votes, dbHealth: latest.dbHealth },
       { status: 200 }
     );
   } catch (err) {

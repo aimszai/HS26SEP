@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { getStorage, moduleKey, type StorageMode } from "@/lib/storage";
+import { getStorage, moduleKey, type DatabaseHealth } from "@/lib/storage";
 import type { ParticipantVote, UpsertVoteInput } from "./types";
 import { sanitizeAvailability } from "./utils";
 
@@ -7,16 +7,36 @@ const VOTES_KEY = moduleKey("termin", "votes");
 
 export async function listVotes(): Promise<{
   votes: ParticipantVote[];
-  storageMode: StorageMode;
+  dbHealth: DatabaseHealth;
 }> {
   const storage = getStorage();
-  const entries = await storage.hgetall<ParticipantVote>(VOTES_KEY);
+  const dbHealth = await storage.ping();
 
-  const votes = Object.values(entries)
-    .filter((v): v is ParticipantVote => Boolean(v && v.id && v.name))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  if (dbHealth.status === "error") {
+    return { votes: [], dbHealth };
+  }
 
-  return { votes, storageMode: storage.mode };
+  try {
+    const entries = await storage.hgetall<ParticipantVote>(VOTES_KEY);
+
+    const votes = Object.values(entries)
+      .filter((v): v is ParticipantVote => Boolean(v && v.id && v.name))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+    return { votes, dbHealth };
+  } catch (err) {
+    console.error("[termin/service] hgetall error:", err);
+    return {
+      votes: [],
+      dbHealth: {
+        status: "error",
+        mode: storage.mode,
+        label: "Datenbank-Fehler",
+        detail:
+          err instanceof Error ? err.message : "Lesen aus Datenbank fehlgeschlagen",
+      },
+    };
+  }
 }
 
 export async function upsertVote(input: UpsertVoteInput): Promise<ParticipantVote> {

@@ -1,7 +1,7 @@
 export interface PollDateOption {
   /** ISO date string YYYY-MM-DD */
   iso: string;
-  /** ISO calendar week number (e.g. 6 or 7) */
+  /** ISO calendar week number (e.g. 6, 7, 8) */
   week: number;
   /** Short German weekday (Mo, Di, ...) */
   weekdayShort: string;
@@ -96,15 +96,15 @@ export const EVENT_CONFIG: EventConfig = {
   title: "After-Exam Party",
   badge: "HS26 · Nach den Prüfungen",
   subtitle:
-    "Erst gemeinsam den besten Termin in KW 6–7 finden – danach planen wir hier Schritt für Schritt Anreise, Fahrgemeinschaften und wer was mitbringt.",
-  semesterLabel: "KW 6–7 · 8.–21. Februar 2027",
+    "Lass uns gemeinsam den besten Termin in KW 6–8 finden! Wähle einfach einen Stift und streiche deine möglichen Tage direkt im Kalender an.",
+  semesterLabel: "KW 6–8 · 8.–28. Februar 2027",
   pollDescription:
-    "Markiere für jeden Tag, ob er dir gut passt oder notfalls auch ginge. Tage ohne Auswahl zählen als «Geht nicht».",
+    "Wähle unten einen Stift und klicke oder ziehe über die Tage im Kalender. Unmarkierte Tage zählen als «Geht nicht».",
   confirmedDate: null,
   confirmedLocation: null,
-  weeks: [6, 7],
-  // ISO CW6–CW7 of 2027: Monday 2027-02-08 through Sunday 2027-02-21 (14 days)
-  dates: buildDateRange("2027-02-08", 14, 6),
+  weeks: [6, 7, 8],
+  // ISO CW6–CW8 of 2027: Monday 2027-02-08 through Sunday 2027-02-28 (21 days)
+  dates: buildDateRange("2027-02-08", 21, 6),
 };
 
 export const VALID_DATE_SET = new Set(EVENT_CONFIG.dates.map((d) => d.iso));

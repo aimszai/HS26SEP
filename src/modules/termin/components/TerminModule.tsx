@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Pencil, RefreshCw } from "lucide-react";
-import type { StorageMode } from "@/lib/storage";
+import type { DatabaseHealth } from "@/lib/storage";
 import type { ParticipantVote, UpsertVoteInput } from "../types";
 import { computeDateSummaries } from "../utils";
 import { TopDatesCard } from "./TopDatesCard";
@@ -13,18 +13,16 @@ const LOCAL_VOTE_ID_KEY = "hs26sep:my-vote-id";
 
 interface TerminModuleProps {
   initialVotes: ParticipantVote[];
-  initialStorageMode: StorageMode;
   onVotesChange?: (votes: ParticipantVote[]) => void;
+  onDbHealthChange?: (health: DatabaseHealth) => void;
 }
 
 export function TerminModule({
   initialVotes,
-  initialStorageMode,
   onVotesChange,
+  onDbHealthChange,
 }: TerminModuleProps) {
   const [votes, setVotes] = useState<ParticipantVote[]>(initialVotes);
-  const [storageMode, setStorageMode] =
-    useState<StorageMode>(initialStorageMode);
   const [editingVote, setEditingVote] = useState<ParticipantVote | null>(null);
   const [myVoteId, setMyVoteId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -38,10 +36,13 @@ export function TerminModule({
     }
   }, []);
 
-  const updateVotes = (nextVotes: ParticipantVote[], mode?: StorageMode) => {
+  const updateVotes = (
+    nextVotes: ParticipantVote[],
+    health?: DatabaseHealth
+  ) => {
     setVotes(nextVotes);
-    if (mode) setStorageMode(mode);
     onVotesChange?.(nextVotes);
+    if (health) onDbHealthChange?.(health);
   };
 
   const myVote = useMemo(
@@ -58,7 +59,7 @@ export function TerminModule({
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data.votes)) {
-        updateVotes(data.votes, data.storageMode);
+        updateVotes(data.votes, data.dbHealth);
       }
     } finally {
       setIsRefreshing(false);
@@ -78,7 +79,7 @@ export function TerminModule({
     }
 
     if (Array.isArray(data.votes)) {
-      updateVotes(data.votes, data.storageMode);
+      updateVotes(data.votes, data.dbHealth);
     }
     if (data.vote?.id) {
       setMyVoteId(data.vote.id);
@@ -104,7 +105,7 @@ export function TerminModule({
     }
 
     if (Array.isArray(data.votes)) {
-      updateVotes(data.votes, data.storageMode);
+      updateVotes(data.votes, data.dbHealth);
     }
     if (editingVote?.id === id) {
       setEditingVote(null);
@@ -130,16 +131,16 @@ export function TerminModule({
       {/* Quick banner for returning voters + refresh action */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {myVote && editingVote?.id !== myVote.id ? (
-          <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/70 px-3.5 py-2 text-xs text-indigo-900">
+          <div className="inline-flex flex-wrap items-center gap-3 rounded-xl border border-indigo-200/80 bg-indigo-50/80 px-4 py-2.5 text-sm text-indigo-950">
             <span>
               Du hast bereits als <strong>{myVote.name}</strong> abgestimmt.
             </span>
             <button
               type="button"
               onClick={() => handleStartEdit(myVote)}
-              className="inline-flex items-center gap-1 font-semibold text-indigo-700 underline underline-offset-2 hover:text-indigo-900"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-bold text-white transition hover:bg-indigo-700"
             >
-              <Pencil className="h-3 w-3" />
+              <Pencil className="h-3.5 w-3.5" />
               Eintrag anpassen
             </button>
           </div>
@@ -151,19 +152,16 @@ export function TerminModule({
           type="button"
           onClick={handleRefresh}
           disabled={isRefreshing}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+            className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
           />
           Aktualisieren
         </button>
       </div>
 
-      {/* 1. Best Dates Ranking */}
-      <TopDatesCard summaries={summaries} participantCount={votes.length} />
-
-      {/* 2. Voting Form */}
+      {/* 1. Voting Form (Calendar Highlighter) */}
       <VoteForm
         existingVotes={votes}
         editingVote={editingVote}
@@ -171,6 +169,9 @@ export function TerminModule({
         onLoadExisting={handleStartEdit}
         onSubmit={handleSubmit}
       />
+
+      {/* 2. Best Dates Ranking */}
+      <TopDatesCard summaries={summaries} participantCount={votes.length} />
 
       {/* 3. Full Participant Matrix */}
       <VoteMatrix
@@ -180,13 +181,6 @@ export function TerminModule({
         onEdit={handleStartEdit}
         onDelete={handleDelete}
       />
-
-      {storageMode === "local-file" && (
-        <p className="text-center text-[11px] text-slate-400">
-          Lokaler Entwicklungsmodus aktiv (Datei-Speicher). Auf Vercel wird
-          automatisch Upstash Redis verwendet.
-        </p>
-      )}
     </div>
   );
 }

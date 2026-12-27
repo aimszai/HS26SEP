@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Clock,
+  Eraser,
+  Highlighter,
   Loader2,
   RotateCcw,
   Save,
@@ -19,6 +21,8 @@ import {
   type VoteLevel,
 } from "../types";
 
+type PenTool = VoteLevel | "erase";
+
 interface VoteFormProps {
   existingVotes: ParticipantVote[];
   editingVote: ParticipantVote | null;
@@ -26,6 +30,16 @@ interface VoteFormProps {
   onLoadExisting: (vote: ParticipantVote) => void;
   onSubmit: (input: UpsertVoteInput) => Promise<void>;
 }
+
+const WEEKDAY_HEADERS = [
+  { short: "Mo", full: "Montag", weekend: false },
+  { short: "Di", full: "Dienstag", weekend: false },
+  { short: "Mi", full: "Mittwoch", weekend: false },
+  { short: "Do", full: "Donnerstag", weekend: false },
+  { short: "Fr", full: "Freitag", weekend: true },
+  { short: "Sa", full: "Samstag", weekend: true },
+  { short: "So", full: "Sonntag", weekend: true },
+] as const;
 
 export function VoteForm({
   existingVotes,
@@ -39,9 +53,15 @@ export function VoteForm({
   const [availability, setAvailability] = useState<Record<string, VoteLevel>>(
     {}
   );
+  const [activePen, setActivePen] = useState<PenTool>("good");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Refs for smooth pointer drag-to-paint across mouse & touchscreens
+  const isPaintingRef = useRef(false);
+  const paintActionRef = useRef<PenTool>("good");
+  const lastPaintedIsoRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (editingVote) {
@@ -57,6 +77,83 @@ export function VoteForm({
       setError(null);
     }
   }, [editingVote]);
+
+  useEffect(() => {
+    const stopPainting = () => {
+      isPaintingRef.current = false;
+      lastPaintedIsoRef.current = null;
+    };
+    window.addEventListener("pointerup", stopPainting);
+    window.addEventListener("pointercancel", stopPainting);
+    return () => {
+      window.removeEventListener("pointerup", stopPainting);
+      window.removeEventListener("pointercancel", stopPainting);
+    };
+  }, []);
+
+  const applyPaintToDate = useCallback((iso: string, tool: PenTool) => {
+    setAvailability((prev) => {
+      if (tool === "erase") {
+        if (!(iso in prev)) return prev;
+        const next = { ...prev };
+        delete next[iso];
+        return next;
+      }
+      if (prev[iso] === tool) return prev;
+      return { ...prev, [iso]: tool };
+    });
+  }, []);
+
+  const handleCellPointerDown = (
+    e: React.PointerEvent<HTMLDivElement>,
+    iso: string
+  ) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+
+    // If tapping a day that already has the active pen color, switch this stroke to erase
+    // so clicking toggles naturally while sweeping paints consistently.
+    const currentVal = availability[iso];
+    const strokeAction: PenTool =
+      activePen === "erase"
+        ? "erase"
+        : currentVal === activePen
+        ? "erase"
+        : activePen;
+
+    isPaintingRef.current = true;
+    paintActionRef.current = strokeAction;
+    lastPaintedIsoRef.current = iso;
+    applyPaintToDate(iso, strokeAction);
+  };
+
+  const handleCalendarPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPaintingRef.current) return;
+    const target = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = target?.closest<HTMLElement>("[data-date-iso]");
+    const iso = cell?.dataset.dateIso;
+    if (iso && iso !== lastPaintedIsoRef.current) {
+      lastPaintedIsoRef.current = iso;
+      applyPaintToDate(iso, paintActionRef.current);
+    }
+  };
+
+  const handleCellKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+    iso: string
+  ) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const currentVal = availability[iso];
+      const nextTool: PenTool =
+        activePen === "erase"
+          ? "erase"
+          : currentVal === activePen
+          ? "erase"
+          : activePen;
+      applyPaintToDate(iso, nextTool);
+    }
+  };
 
   const matchingExisting = useMemo(() => {
     if (editingVote) return null;
@@ -78,24 +175,13 @@ export function VoteForm({
     return { good, maybe };
   }, [availability]);
 
-  const toggleDate = (iso: string, level: VoteLevel) => {
-    setAvailability((prev) => {
-      const next = { ...prev };
-      if (next[iso] === level) {
-        delete next[iso];
-      } else {
-        next[iso] = level;
-      }
-      return next;
-    });
-  };
-
   const applyQuickSelect = (predicate: (iso: string) => boolean) => {
+    const toolToApply: VoteLevel = activePen === "maybe" ? "maybe" : "good";
     setAvailability((prev) => {
       const next = { ...prev };
       for (const date of EVENT_CONFIG.dates) {
         if (predicate(date.iso)) {
-          next[date.iso] = "good";
+          next[date.iso] = toolToApply;
         }
       }
       return next;
@@ -148,19 +234,26 @@ export function VoteForm({
     dates: EVENT_CONFIG.dates.filter((d) => d.week === weekNum),
   }));
 
+  const hoverRingClass =
+    activePen === "good"
+      ? "hover:border-emerald-400 hover:bg-emerald-50/70"
+      : activePen === "maybe"
+      ? "hover:border-amber-400 hover:bg-amber-50/70"
+      : "hover:border-rose-300 hover:bg-rose-50/40";
+
   return (
     <section
       id="vote-form"
-      className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6"
+      className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+          <h2 className="text-lg font-bold text-slate-900 sm:text-xl">
             {editingVote
               ? `Eintrag von «${editingVote.name}» bearbeiten`
-              : "Deine Verfügbarkeit eintragen"}
+              : "Deine Verfügbarkeit im Kalender markieren"}
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-600">
             {EVENT_CONFIG.pollDescription}
           </p>
         </div>
@@ -169,21 +262,21 @@ export function VoteForm({
           <button
             type="button"
             onClick={onCancelEdit}
-            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+            className="inline-flex min-h-[44px] items-center gap-2 self-start rounded-xl border-2 border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
             Neuer Eintrag
           </button>
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-6 space-y-6">
         {/* Name + Optional Comment */}
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="participant-name"
-              className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+              className="block text-sm font-bold text-slate-700"
             >
               Dein Name *
             </label>
@@ -198,19 +291,17 @@ export function VoteForm({
                 if (successMsg) setSuccessMsg(null);
               }}
               placeholder="z. B. Lea, Jonas, Michi..."
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-indigo-100"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-indigo-100"
             />
           </div>
 
           <div>
             <label
               htmlFor="participant-comment"
-              className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+              className="block text-sm font-bold text-slate-700"
             >
               Hinweis / Kommentar{" "}
-              <span className="font-normal normal-case text-slate-400">
-                (optional)
-              </span>
+              <span className="font-normal text-slate-400">(optional)</span>
             </label>
             <input
               id="participant-comment"
@@ -219,57 +310,97 @@ export function VoteForm({
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="z. B. Erst ab 19 Uhr, evtl. noch letzte Prüfung..."
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-3 focus:ring-indigo-100"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-4 py-3 text-base text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-3 focus:ring-indigo-100"
             />
           </div>
         </div>
 
         {matchingExisting && (
-          <div className="flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <UserCheck className="h-4 w-4 shrink-0 text-indigo-600" />
+          <div className="flex flex-col gap-3 rounded-xl border-2 border-indigo-200 bg-indigo-50/80 px-4 py-3.5 text-sm text-indigo-950 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <UserCheck className="h-5 w-5 shrink-0 text-indigo-600" />
               <span>
                 Für <strong>{matchingExisting.name}</strong> existiert bereits
-                ein Eintrag. Möchtest du diesen stattdessen bearbeiten?
+                ein Eintrag. Möchtest du diesen bearbeiten?
               </span>
             </div>
             <button
               type="button"
               onClick={() => onLoadExisting(matchingExisting)}
-              className="inline-flex shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-indigo-700"
             >
               Bestehenden Eintrag laden
             </button>
           </div>
         )}
 
-        {/* Legend & Quick-Select Helpers */}
-        <div className="flex flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
-              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-emerald-500 text-white">
-                <Check className="h-3.5 w-3.5" />
-              </span>
-              {VOTE_LABELS.good.full}
+        {/* Stift / Marker Toolbar */}
+        <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-4 sm:p-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-sm font-bold text-slate-800">
+              1. Stift wählen &amp; direkt im Kalender anstreichen
             </span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-amber-700">
-              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-amber-400 text-amber-950">
-                <Clock className="h-3.5 w-3.5" />
-              </span>
-              {VOTE_LABELS.maybe.full}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-slate-500">
-              <span className="flex h-5 w-5 items-center justify-center rounded-md border border-slate-200 bg-white text-[10px] text-slate-400">
-                —
-              </span>
-              Geht nicht
+            <span className="text-xs font-medium text-slate-500 sm:text-sm">
+              Klicken oder gedrückt halten &amp; ziehen
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-              <Sparkles className="h-3 w-3" />
-              Schnellauswahl:
+          <div
+            className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+            role="radiogroup"
+            aria-label="Stift auswählen"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={activePen === "good"}
+              onClick={() => setActivePen("good")}
+              className={`flex min-h-[56px] items-center justify-center gap-2.5 rounded-xl border-2 px-4 py-3 text-base font-bold transition ${
+                activePen === "good"
+                  ? "border-emerald-600 bg-emerald-600 text-white shadow-md ring-4 ring-emerald-200/80"
+                  : "border-emerald-200 bg-white text-emerald-800 hover:border-emerald-400 hover:bg-emerald-50"
+              }`}
+            >
+              <Highlighter className="h-5 w-5 shrink-0" />
+              <span>{VOTE_LABELS.good.full}</span>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={activePen === "maybe"}
+              onClick={() => setActivePen("maybe")}
+              className={`flex min-h-[56px] items-center justify-center gap-2.5 rounded-xl border-2 px-4 py-3 text-base font-bold transition ${
+                activePen === "maybe"
+                  ? "border-amber-500 bg-amber-400 text-amber-950 shadow-md ring-4 ring-amber-200/90"
+                  : "border-amber-200 bg-white text-amber-900 hover:border-amber-400 hover:bg-amber-50"
+              }`}
+            >
+              <Highlighter className="h-5 w-5 shrink-0" />
+              <span>{VOTE_LABELS.maybe.full}</span>
+            </button>
+
+            <button
+              type="button"
+              role="radio"
+              aria-checked={activePen === "erase"}
+              onClick={() => setActivePen("erase")}
+              className={`flex min-h-[56px] items-center justify-center gap-2.5 rounded-xl border-2 px-4 py-3 text-base font-bold transition ${
+                activePen === "erase"
+                  ? "border-slate-700 bg-slate-800 text-white shadow-md ring-4 ring-slate-200"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100"
+              }`}
+            >
+              <Eraser className="h-5 w-5 shrink-0" />
+              <span>Radiergummi</span>
+            </button>
+          </div>
+
+          {/* Quick-Fill Helpers */}
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-3">
+            <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 sm:text-sm">
+              <Sparkles className="h-4 w-4 text-indigo-500" />
+              Schnell markieren:
             </span>
             <button
               type="button"
@@ -279,163 +410,190 @@ export function VoteForm({
                   return Boolean(d?.isPartyEvening);
                 })
               }
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+              className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-900"
             >
-              Fr & Sa gut
+              Alle Fr &amp; Sa
             </button>
-            <button
-              type="button"
-              onClick={() =>
-                applyQuickSelect((iso) => {
-                  const d = EVENT_CONFIG.dates.find((x) => x.iso === iso);
-                  return d?.week === 6;
-                })
-              }
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-            >
-              KW 6 gut
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                applyQuickSelect((iso) => {
-                  const d = EVENT_CONFIG.dates.find((x) => x.iso === iso);
-                  return d?.week === 7;
-                })
-              }
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
-            >
-              KW 7 gut
-            </button>
+            {EVENT_CONFIG.weeks.map((weekNum) => (
+              <button
+                key={weekNum}
+                type="button"
+                onClick={() =>
+                  applyQuickSelect((iso) => {
+                    const d = EVENT_CONFIG.dates.find((x) => x.iso === iso);
+                    return d?.week === weekNum;
+                  })
+                }
+                className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition hover:border-emerald-400 hover:bg-emerald-50 hover:text-emerald-900"
+              >
+                Ganze KW {weekNum}
+              </button>
+            ))}
             {(counts.good > 0 || counts.maybe > 0) && (
               <button
                 type="button"
                 onClick={clearSelection}
-                className="inline-flex items-center gap-1 rounded-lg border border-transparent px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
               >
-                <RotateCcw className="h-3 w-3" />
-                Leeren
+                <RotateCcw className="h-4 w-4" />
+                Alles leeren
               </button>
             )}
           </div>
         </div>
 
-        {/* Week Grids: KW 6 & KW 7 */}
-        <div className="space-y-5">
-          {weeks.map(({ weekNum, dates }) => {
-            const first = dates[0];
-            const last = dates[dates.length - 1];
-            return (
-              <div key={weekNum}>
-                <div className="mb-2.5 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white">
+        {/* Interactive Paintable Calendar (KW 6–8 · Februar 2027) */}
+        <div
+          className="overflow-hidden rounded-2xl border-2 border-slate-200 bg-white shadow-xs select-none touch-none"
+          onPointerMove={handleCalendarPointerMove}
+          role="grid"
+          aria-label="Kalender Februar 2027 KW 6 bis 8"
+        >
+          {/* Month Banner */}
+          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-900 px-4 py-3 text-white sm:px-5">
+            <span className="text-base font-bold sm:text-lg">
+              Februar 2027
+            </span>
+            <span className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-slate-100 sm:text-sm">
+              KW 6 – KW 8
+            </span>
+          </div>
+
+          {/* Weekday Header Row */}
+          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-100/90">
+            {WEEKDAY_HEADERS.map((wd) => (
+              <div
+                key={wd.short}
+                className={`py-2.5 text-center text-xs font-extrabold uppercase tracking-wider sm:text-sm ${
+                  wd.weekend ? "text-indigo-700" : "text-slate-600"
+                }`}
+              >
+                <span className="sm:hidden">{wd.short}</span>
+                <span className="hidden sm:inline">{wd.full}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Week Rows */}
+          <div className="divide-y divide-slate-200">
+            {weeks.map(({ weekNum, dates }) => {
+              const first = dates[0];
+              const last = dates[dates.length - 1];
+
+              return (
+                <div key={weekNum}>
+                  {/* Subtle week strip */}
+                  <div className="flex items-center justify-between bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 sm:px-4">
+                    <span className="rounded-md bg-slate-200/80 px-2 py-0.5 text-slate-800">
                       KW {weekNum}
                     </span>
-                    <span className="text-xs font-medium text-slate-500">
-                      {first.dayMonthLabel} – {last.dayMonthLabel} 2027
+                    <span className="font-medium text-slate-500">
+                      {first.dayMonthLabel} – {last.dayMonthLabel}
                     </span>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7">
-                  {dates.map((date) => {
-                    const selected = availability[date.iso];
-                    const cardRing =
-                      selected === "good"
-                        ? "border-emerald-300 bg-emerald-50/60 shadow-xs"
-                        : selected === "maybe"
-                        ? "border-amber-300 bg-amber-50/60 shadow-xs"
+                  {/* 7 Day Cells */}
+                  <div className="grid grid-cols-7 divide-x divide-slate-200/80">
+                    {dates.map((date) => {
+                      const level = availability[date.iso];
+                      const isGood = level === "good";
+                      const isMaybe = level === "maybe";
+
+                      const cellStyle = isGood
+                        ? "bg-emerald-400/35 border-emerald-500 text-emerald-950"
+                        : isMaybe
+                        ? "bg-amber-300/45 border-amber-500 text-amber-950"
                         : date.isPartyEvening
-                        ? "border-indigo-200/70 bg-indigo-50/20 hover:border-slate-300"
-                        : "border-slate-200/80 bg-white hover:border-slate-300";
+                        ? `bg-indigo-50/35 border-transparent text-slate-800 ${hoverRingClass}`
+                        : `bg-white border-transparent text-slate-800 ${hoverRingClass}`;
 
-                    return (
-                      <div
-                        key={date.iso}
-                        className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition lg:flex-col lg:items-stretch lg:p-3 ${cardRing}`}
-                      >
-                        <div className="flex items-center gap-2 lg:flex-col lg:items-start lg:gap-0.5">
-                          <div className="flex items-center gap-1.5">
+                      return (
+                        <div
+                          key={date.iso}
+                          role="gridcell"
+                          tabIndex={0}
+                          data-date-iso={date.iso}
+                          aria-label={`${date.weekdayLong}, ${date.dayMonthLabel}: ${
+                            isGood
+                              ? VOTE_LABELS.good.full
+                              : isMaybe
+                              ? VOTE_LABELS.maybe.full
+                              : "Geht nicht"
+                          }`}
+                          onPointerDown={(e) =>
+                            handleCellPointerDown(e, date.iso)
+                          }
+                          onKeyDown={(e) => handleCellKeyDown(e, date.iso)}
+                          className={`group relative flex min-h-[76px] cursor-crosshair flex-col items-center justify-between border-2 p-1.5 transition-colors sm:min-h-[96px] sm:p-2.5 ${cellStyle}`}
+                        >
+                          {/* Highlighter top bar effect */}
+                          {(isGood || isMaybe) && (
                             <span
-                              className={`text-xs font-bold uppercase tracking-wide ${
-                                date.isWeekend
-                                  ? "text-indigo-600"
-                                  : "text-slate-500"
+                              aria-hidden="true"
+                              className={`absolute inset-x-1 top-1 h-1.5 rounded-full ${
+                                isGood ? "bg-emerald-500" : "bg-amber-500"
                               }`}
-                            >
-                              {date.weekdayShort}
+                            />
+                          )}
+
+                          {/* Day number */}
+                          <div className="mt-1.5 flex items-baseline gap-1">
+                            <span className="text-lg font-extrabold tabular-nums sm:text-2xl">
+                              {date.dayOfMonth}
                             </span>
-                            {date.isPartyEvening && (
-                              <span
-                                className="h-1.5 w-1.5 rounded-full bg-indigo-400"
-                                title="Wochenend-Abend"
-                              />
+                            <span className="hidden text-xs font-semibold opacity-65 md:inline">
+                              Feb
+                            </span>
+                          </div>
+
+                          {/* Visual status indicator */}
+                          <div className="mt-1 flex items-center justify-center">
+                            {isGood ? (
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-1.5 py-0.5 text-[11px] font-bold text-white shadow-2xs sm:px-2.5 sm:py-1 sm:text-xs">
+                                <Check className="h-3.5 w-3.5 stroke-[2.8]" />
+                                <span className="hidden sm:inline">
+                                  Passt gut
+                                </span>
+                              </span>
+                            ) : isMaybe ? (
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-1.5 py-0.5 text-[11px] font-bold text-amber-950 shadow-2xs sm:px-2.5 sm:py-1 sm:text-xs">
+                                <Clock className="h-3.5 w-3.5 stroke-[2.5]" />
+                                <span className="hidden sm:inline">
+                                  Notfalls
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-medium text-slate-300 group-hover:text-slate-500">
+                                {date.isPartyEvening ? "•" : "—"}
+                              </span>
                             )}
                           </div>
-                          <span className="text-sm font-bold text-slate-900 tabular-nums">
-                            {date.dayMonthLabel}
-                          </span>
                         </div>
-
-                        <div className="flex items-center gap-1.5 lg:mt-2 lg:flex-col lg:items-stretch">
-                          <button
-                            type="button"
-                            onClick={() => toggleDate(date.iso, "good")}
-                            aria-pressed={selected === "good"}
-                            aria-label={`${date.weekdayLong}, ${date.dayMonthLabel}: ${VOTE_LABELS.good.full}`}
-                            title={VOTE_LABELS.good.full}
-                            className={`inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                              selected === "good"
-                                ? "bg-emerald-600 text-white shadow-xs"
-                                : "border border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
-                            }`}
-                          >
-                            <Check className="h-3.5 w-3.5 shrink-0" />
-                            <span>Passt gut</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => toggleDate(date.iso, "maybe")}
-                            aria-pressed={selected === "maybe"}
-                            aria-label={`${date.weekdayLong}, ${date.dayMonthLabel}: ${VOTE_LABELS.maybe.full}`}
-                            title={VOTE_LABELS.maybe.full}
-                            className={`inline-flex items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
-                              selected === "maybe"
-                                ? "bg-amber-400 text-amber-950 shadow-xs"
-                                : "border border-slate-200 bg-white text-slate-600 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800"
-                            }`}
-                          >
-                            <Clock className="h-3.5 w-3.5 shrink-0" />
-                            <span>Notfalls</span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         {/* Feedback banners */}
         {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+          <div className="rounded-xl border-2 border-rose-200 bg-rose-50 px-4 py-3.5 text-sm font-semibold text-rose-700">
             {error}
           </div>
         )}
         {successMsg && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-semibold text-emerald-800">
             {successMsg}
           </div>
         )}
 
         {/* Footer / Submit bar */}
-        <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-xs text-slate-600">
-            Ausgewählt:{" "}
+        <div className="flex flex-col gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-slate-700">
+            Markiert:{" "}
             <strong className="text-emerald-700 tabular-nums">
               {counts.good}× Passt mir gut
             </strong>{" "}
@@ -448,16 +606,16 @@ export function VoteForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[54px] items-center justify-center gap-2.5 rounded-xl bg-slate-900 px-7 py-3.5 text-base font-bold text-white shadow-md transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-5 w-5 animate-spin" />
                 Wird gespeichert...
               </>
             ) : (
               <>
-                <Save className="h-4 w-4" />
+                <Save className="h-5 w-5" />
                 {editingVote ? "Änderungen speichern" : "Termine absenden"}
               </>
             )}
